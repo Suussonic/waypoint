@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Speaks an instruction through a world's effects chain. Failure is reported so the plain voice can take over. */
 internal interface FxVoice {
-    fun speak(text: String, preset: VoiceFxPreset, style: WorldVoiceStyle?, onFailure: () -> Unit)
+    fun speak(text: String, preset: VoiceFxPreset, style: WorldVoiceStyle?, outputGain: Float, onFailure: () -> Unit)
     fun stop()
     fun release()
 }
@@ -56,19 +56,19 @@ internal class AndroidFxVoice(
         }
     }
 
-    override fun speak(text: String, preset: VoiceFxPreset, style: WorldVoiceStyle?, onFailure: () -> Unit) {
+    override fun speak(text: String, preset: VoiceFxPreset, style: WorldVoiceStyle?, outputGain: Float, onFailure: () -> Unit) {
         ensureEngine()
         val ticket = generation.incrementAndGet()
         stopTrack()
         if (failed || released) { onFailure(); return }
         worker.execute {
-            val ok = runCatching { render(ticket, text, preset, style) }.getOrDefault(false)
+            val ok = runCatching { render(ticket, text, preset, style, outputGain) }.getOrDefault(false)
             if (!ok && generation.get() == ticket) onFailure()
         }
     }
 
     /** Returns false only when nothing could be played, so the caller can fall back to the plain voice. */
-    private fun render(ticket: Long, text: String, preset: VoiceFxPreset, style: WorldVoiceStyle?): Boolean {
+    private fun render(ticket: Long, text: String, preset: VoiceFxPreset, style: WorldVoiceStyle?, outputGain: Float): Boolean {
         // The engine may still be starting on the very first instruction.
         val deadline = SystemClock.elapsedRealtime() + 3000
         while (!ready && !failed && SystemClock.elapsedRealtime() < deadline) Thread.sleep(50)
@@ -99,7 +99,7 @@ internal class AndroidFxVoice(
             if (generation.get() != ticket) return true   // replaced while rendering; the newer call owns playback
             val wav = WavPcm.parseFile(file) ?: return false
             if (wav.samples.isEmpty()) return false
-            val processed = VoiceFx.process(wav.samples, wav.sampleRate, preset)
+            val processed = VoiceFx.process(wav.samples, wav.sampleRate, preset, outputGain)
             if (generation.get() != ticket) return true
             return play(ticket, processed, wav.sampleRate)
         } finally {

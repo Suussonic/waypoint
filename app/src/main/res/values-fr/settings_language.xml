@@ -4,6 +4,8 @@
     <string name="settings_offline_maps_summary">Enregistrer des zones sur cet appareil · %1$d enregistrées</string>
     <string name="settings_voice">Guidage vocal</string>
     <string name="settings_voice_summary">Instructions de navigation vocales</string>
+    <string name="settings_voice_volume">Volume du guidage vocal</string>
+    <string name="settings_voice_volume_value">%1$d%%</string>
     <string name="settings_world_voice">Voix du monde</string>
     <string name="settings_world_voice_summary">Donne à chaque monde ses propres formulations et son ton avec la voix de votre appareil. Désactivez cette option pour les instructions standard.</string>
     <string name="settings_imperial">Miles et pieds</string>

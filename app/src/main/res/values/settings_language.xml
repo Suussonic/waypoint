@@ -4,6 +4,8 @@
     <string name="settings_offline_maps_summary">Save map areas on this device · %1$d saved</string>
     <string name="settings_voice">Voice guidance</string>
     <string name="settings_voice_summary">Spoken turn instructions</string>
+    <string name="settings_voice_volume">Voice volume</string>
+    <string name="settings_voice_volume_value">%1$d%%</string>
     <string name="settings_world_voice">World voice style</string>
     <string name="settings_world_voice_summary">Give each world its own spoken wording and delivery on your device\'s speech voice. Turn it off for standard instructions.</string>
     <string name="settings_imperial">Miles &amp; feet</string>

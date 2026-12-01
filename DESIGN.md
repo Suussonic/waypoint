@@ -535,6 +535,8 @@ The Worlds picker and destination search use native outlined text fields. Destin
 
 Settings places the optional Game-style voice switch immediately after Voice guidance. The labelled native switch uses the existing `SettingRow`: a weighted text column with Material `titleMedium` and `bodySmall`, followed by the switch whose semantic description repeats its title. The subtitle is “World-themed phrases and tone. Turn details stay clear.” The settings sheet remains vertically scrollable and retains native text scaling.
 
+The Voice volume control follows Voice guidance and precedes World voice style. It is a full-width rounded panel using the selected world’s accent, with a Material slider in 10% increments from 0% to 100% and a visible percentage. Its accessible state reports the current percentage. The value is persisted locally and changes processed Waypoint speech and recorded clip playback only; it does not change Android’s music or device volume.
+
 When enabled, the selected world contributes original phrases and a modest pitch/pace adjustment to Android's selected voice. Each of the 38 worlds has nine phrases: three openings, three journey cues and three arrivals. Guidance retains its exact turn instruction first; ordinary flavour phrases are suppressed near imminent turns, for urgent instructions and within 45 seconds of the previous addition. Turning the setting off restores standard wording and tone. These are implemented controls and speech rules; no character recordings or imitation of a particular actor are part of the design.
 
 ### Tabs and panels
