@@ -37,6 +37,21 @@ class VoiceFxTest {
         assertArrayEquals(VoiceFx.process(input, rate, World.STALKER.voiceFx()), VoiceFx.process(input, rate, World.STALKER.voiceFx()))
     }
 
+    @Test fun outputVolumeChangesLoudnessWithoutClipping() {
+        val input = tone(440.0)
+        val normal = VoiceFx.process(input, rate, VoiceFxPreset())
+        val quiet = VoiceFx.process(input, rate, VoiceFxPreset(), outputGain = 0.5f)
+        val muted = VoiceFx.process(input, rate, VoiceFxPreset(), outputGain = 0f)
+
+        assertTrue(rms(quiet) < rms(normal))
+        assertTrue(normal.all { abs(it.toInt()) <= 32767 })
+        assertTrue(muted.all { it.toInt() == 0 })
+        assertEquals(0f, voiceVolumeGain(0))
+        assertEquals(1f, voiceVolumeGain(100))
+        assertEquals(1f, voiceVolumeGain(200))
+        assertEquals(0f, voiceVolumeGain(-10))
+    }
+
     @Test fun radioBandRemovesVeryLowAndVeryHighTones() {
         val preset = VoiceFxPreset(highPassHz = 400f, lowPassHz = 3000f)
         val low = VoiceFx.process(tone(80.0), rate, preset)

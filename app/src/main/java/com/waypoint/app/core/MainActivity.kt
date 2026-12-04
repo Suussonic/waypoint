@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -673,6 +674,7 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
                 )
                 HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
                 SettingRow(stringResource(R.string.settings_voice),stringResource(R.string.settings_voice_summary),state.voice,controller::toggleVoice)
+                VoiceVolumeControl(state.voiceVolumePercent,controller::setVoiceVolumePercent)
                 SettingRow(stringResource(R.string.settings_world_voice),stringResource(R.string.settings_world_voice_summary),state.gameVoice,controller::toggleGameVoice)
                 SettingRow(stringResource(R.string.settings_imperial),stringResource(R.string.settings_imperial_summary),state.imperial,controller::toggleUnits)
                 SettingRow(stringResource(R.string.settings_speed_warning),stringResource(R.string.settings_speed_warning_summary),state.speedWarning,controller::toggleSpeedWarning)
@@ -868,6 +870,41 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
     }
 }
 @Composable fun SettingRow(title:String,subtitle:String,checked:Boolean,action:()->Unit) { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)){Text(title,style=MaterialTheme.typography.titleMedium);Text(subtitle,style=MaterialTheme.typography.bodySmall,color=Muted)};Switch(checked,onCheckedChange={action()},modifier=Modifier.semantics { contentDescription=title }) } }
+@Composable private fun VoiceVolumeControl(volumePercent:Int,onVolumeChanged:(Int)->Unit) {
+    var previewVolume by remember(volumePercent) { mutableIntStateOf(volumePercent) }
+    val title=stringResource(R.string.settings_voice_volume)
+    val valueDescription=stringResource(R.string.settings_voice_volume_value,previewVolume)
+    Surface(
+        modifier=Modifier.fillMaxWidth(),
+        color=Panel,
+        shape=RoundedCornerShape(16.dp),
+    ) {
+        Column(Modifier.padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Icon(Icons.AutoMirrored.Filled.VolumeUp,null,tint=WaypointColors.accent)
+                Spacer(Modifier.width(12.dp))
+                Text(title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                Text(valueDescription,style=MaterialTheme.typography.titleSmall,color=WaypointColors.accent)
+            }
+            Slider(
+                value=previewVolume.toFloat(),
+                onValueChange={previewVolume=it.roundToInt()},
+                onValueChangeFinished={onVolumeChanged(previewVolume)},
+                valueRange=VOICE_VOLUME_MIN_PERCENT.toFloat()..VOICE_VOLUME_MAX_PERCENT.toFloat(),
+                steps=9,
+                modifier=Modifier.semantics {
+                    contentDescription=title
+                    stateDescription=valueDescription
+                },
+                colors=SliderDefaults.colors(
+                    thumbColor=WaypointColors.accent,
+                    activeTrackColor=WaypointColors.accent,
+                    inactiveTrackColor=Muted.copy(alpha=.35f),
+                ),
+            )
+        }
+    }
+}
 fun maneuverIcon(step: Maneuver?): ImageVector = when { step==null->Icons.Default.North; step.type=="arrive"->Icons.Default.Flag; step.type.contains("roundabout")||step.type.contains("rotary")->Icons.Default.RoundaboutRight; step.modifier=="uturn"->if(step.uTurnRight)Icons.Default.UTurnRight else Icons.Default.UTurnLeft; step.modifier.contains("left")->Icons.Default.TurnLeft;step.modifier.contains("right")->Icons.Default.TurnRight;else->Icons.Default.Straight }
 
 @Composable fun ManeuverBanner(state: NavState,onClick:()->Unit,modifier:Modifier=Modifier) = NavBanner(state,onClick,modifier)

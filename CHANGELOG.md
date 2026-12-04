@@ -4,6 +4,9 @@ For the full notes and community acknowledgements, see the [Waypoint release pag
 
 ## Unreleased
 
+- Added a saved Settings control for navigation voice volume from 0% to 100%, affecting processed synthesized guidance and recorded clips without changing music or device volume.
+- Clarified that the phone already shows current speed and the mapped posted limit during car guidance; posted-limit coverage depends on OpenStreetMap `maxspeed` tags.
+
 ## 2.8.0
 
 - Added pre-recorded Trevor navigation clips in Los Santos for turns, distances, roundabouts, rerouting and arrival. Uncovered instructions and complete playback failures fall back to Android text-to-speech; clips are included only for Los Santos.

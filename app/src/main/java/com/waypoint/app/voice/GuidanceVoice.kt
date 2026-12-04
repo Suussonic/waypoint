@@ -114,9 +114,14 @@ internal fun androidGuidanceVoice(context: Context, world: () -> World? = { null
     }
     val fxVoice = AndroidFxVoice(context, ::applyTone)
     val clipVoice = AssetClipVoice(context)
+    val voiceVolumePercent = {
+        context.getSharedPreferences("waypoint", Context.MODE_PRIVATE)
+            .getInt("voiceVolumePercent", VOICE_VOLUME_DEFAULT_PERCENT)
+            .coerceIn(VOICE_VOLUME_MIN_PERCENT, VOICE_VOLUME_MAX_PERCENT)
+    }
     val speaker = WorldGuidanceSpeaker(delegate, world, tone = { style ->
         delegate.tts?.let { tts -> applyTone(tts, style) }
-    }, fxVoice = fxVoice, clips = clipVoice)
+    }, fxVoice = fxVoice, clips = clipVoice, voiceVolumePercent = voiceVolumePercent)
     val main = Handler(Looper.getMainLooper())
     return GuidanceVoice(speaker, initialize = { report ->
         // Ferrostar 0.59.0 does not start TTS in its constructor. Release failed
