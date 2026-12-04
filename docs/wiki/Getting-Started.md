@@ -24,7 +24,7 @@ Pick **Car**, **Motorcycle**, **Bicycle** or **Walk**, review the route and tap 
 - **Worlds** searches, filters, previews and switches map styles. Changing the world does not end an active route.
 - **Saved** keeps destinations on this device; saved names can be edited.
 - **Quests** optionally tracks personal tasks and focus sessions. Quests never gate navigation or themes.
-- **Settings** contains spoken guidance, units, map tilt, location status and data-clearing controls.
+- **Settings** contains language selection (English or French), spoken guidance, voice volume, 3D position cursor, units, map tilt, location status and data-clearing controls.
 - **Map info** opens the selected world's key for its POI symbols.
 
 ## Day, night and 3D
@@ -33,4 +33,4 @@ The phone's local clock selects the map's day treatment from 06:00 to 18:59 and 
 
 ## Voice
 
-Waypoint uses the Android text-to-speech engine selected on the device. When **World voice style** is enabled, each world applies its own bounded pitch/rate profile and original introductory, en-route and arrival phrases. Route turns and road names remain first; flavor phrases are suppressed near imminent turns. Waypoint does not bundle audio recordings from third-party packs. See [[Navigation and Voice]] and [[Sources and Licensing]].
+Waypoint uses the Android text-to-speech engine selected on the device, with pre-recorded Trevor navigation clips for Los Santos. Use **Voice volume** in Settings to adjust processed guidance and recorded clips from 0% to 100% without changing music or device volume (plain Android TTS fallback does not yet use this slider). When **World voice style** is enabled, each world applies its own bounded pitch/rate profile and original introductory, en-route and arrival phrases. Route turns and road names remain first; flavor phrases are suppressed near imminent turns. See [[Navigation and Voice]] and [[Sources and Licensing]].

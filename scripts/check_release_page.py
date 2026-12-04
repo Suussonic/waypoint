@@ -108,6 +108,7 @@ def validate_release_site(docs_root: Path, version: str | None = None) -> list[s
             "2.7.0": ("Smoother motion on car displays", "Zoom where you choose", "Credits for the fixes"),
             "2.7.5": ("Three vehicle models for the phone map", "Keep 2D or 3D tilt in your control", "Credits for the feature"),
             "2.8.0": ("Trevor guides your drive through Los Santos", "A steady navigation camera", "A clearer 3D cursor preview"),
+            "2.8.1": ("Choose English or French in Settings", "Adjust navigation voice volume separately", "Credits for the features"),
         }
         required_sections = required_by_version.get(version, (f"Waypoint {version}",))
         for required in required_sections:

@@ -18,8 +18,10 @@ distance, speed, spoken instructions, off-route recalculation, and arrival.
 
 - **Worlds:** 38 game-inspired styles, with search, Favourites and New filters. Preview before applying. All included.
 - **Saved:** bookmark a destination; navigate to it again later.
-- **Settings:** voice, metric/imperial, 2D/3D, Compact/Standard/Large map controls,
-  Left/Right control placement, updates, permissions, and clearing saved places/history.
+- **Settings:** language (English or French), voice guidance, voice volume (0%–100%),
+  world voice style, metric/imperial, speed limit warning, 2D/3D, 3D position cursor,
+  Compact/Standard/Large map controls, Left/Right control placement, updates,
+  permissions, and clearing saved places/history.
 - The phone map shows a live scale bar below the controls. Long world names scroll in
   the top-left world selector so the full name remains readable.
 - The map follows live GPS while browsing until you pan or select a destination. During navigation, a pan pauses following for eight seconds, then it resumes automatically. Tap Locate to recenter immediately. The location pointer stays centred during position animation.
@@ -97,13 +99,21 @@ if initialization fails. After changing those settings, turn voice off and on in
 to retry, and check navigation/media volume if speech is still inaudible. Visual guidance
 continues while speech is unavailable.
 
+**Voice volume** in Settings adjusts processed synthesized guidance and recorded clips from 0% to 100% in 10% steps without changing music or device volume. The chosen level is saved on the phone. Plain Android text-to-speech, used for standard instructions and fallbacks, does not yet support this slider; actual loudness still depends on the speech engine, audio hardware and system volume.
+
 **World voice style** in Settings gives each of the 38 worlds its own bounded pitch and
-pace profile on the Android speech voice you selected, plus short original phrases. Each
+pace profile on the Android speech voice you selected, plus short original phrases. Los Santos also includes pre-recorded Trevor navigation clips for turns, distances, roundabouts, rerouting and arrival, with Android text-to-speech fallback for uncovered instructions or playback failures. Each
 world has three starting, three travelling and
 three arrival phrases that rotate during the app session. The distance, turn and road name always come first. Extra
 phrases are spaced out and omitted near imminent turns; they never complete quests.
 Switch it off for standard instructions and your Android speech settings. This preference
 also applies to Android Auto. Voice character depends on the installed speech engine.
+
+## Language
+
+Choose **English** or **Français** in **Settings → Language**. Waypoint uses Android's native per-app language support (`locales_config.xml` and `AppCompatDelegate.setApplicationLocales`), with XML resources in `values/`, `values-en-rGB/` and `values-fr/`. Android stores the choice on Android 13 and later, and AndroidX persists it on earlier versions, so it survives restarts and compatible in-place updates; uninstalling or clearing app data resets it. No account or translation service is involved.
+
+French coverage includes Settings, 3D cursor options, main map controls, search, the world catalogue, saved places, quests, **Your journey**, onboarding, offline maps, nearby places, transit planning, route previews, feedback links, update dialogs and Android Auto strings. Some sensor, error and notification messages, release notes and provider-supplied names or route instructions can still appear in English. User-entered names and provider data are shown as received.
 
 
 ## Build
@@ -141,7 +151,7 @@ No private signing material is included in the source.
 - Posted speed limits: [Overpass API](https://overpass-api.de/) reading OpenStreetMap `maxspeed` tags near the car, only while guiding by car with Speed limit warning on.
 - Bus and transit trips: [Transitous](https://transitous.org/), a MOTIS service built on open timetable feeds, only when you open Bus & transit for a destination.
 - Guidance progress, maneuvers, rerouting and spoken cue selection: [Ferrostar](https://stadiamaps.github.io/ferrostar/) 0.59.0. Ferrostar consumes routes from the providers above; it does not provide the basemap, search or routing server.
-- Voice: Android's installed text-to-speech engine, with selected recorded prompts for Skyrim, Forza Horizon and DOS Atlas and TTS fallback for full instructions.
+- Voice: Android's installed text-to-speech engine, with pre-recorded Trevor navigation clips for Los Santos and TTS fallback for uncovered instructions.
 
 The public endpoints are suitable for evaluation and can be throttled or unavailable.
 For a public release, self-host or contract services with suitable capacity and
@@ -197,7 +207,8 @@ Quests, notes, reminders, progress and resized character photos stay in private 
 
 ## Architecture
 
-- `MainActivity.kt`: native Material 3 screens, permissions and preferences.
+- `MainActivity.kt` and `LanguageSettings.kt`: native Material 3 screens, per-app English/French language selector, permissions and preferences.
+- `WorldClipVoice.kt`, `VoiceFx.kt`, `FxVoice.kt` and `WorldVoice.kt`: world voice styling, 0%–100% processed voice volume control and Los Santos pre-recorded clip playback.
 - `GameAtlasHud.kt` and `MapChrome.kt`: shared, aligned phone map controls with world-specific palettes, shapes and typography across all 38 worlds.
 - `GameHud.kt`: panel shapes, typography, library and shared route guidance.
 - `Cartography.kt`: per-world camera rules, player pointers and original POI icons.

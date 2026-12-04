@@ -112,7 +112,7 @@ internal object ClipPlan {
 
 internal interface WorldClipPlayer {
     /** True when clips are playing (the caller must not also speak); false means use the normal voice. */
-    fun play(world: World, text: String, triggerMeters: Double?, onFailure: () -> Unit): Boolean
+    fun play(world: World, text: String, triggerMeters: Double?, volumePercent: Int, onFailure: () -> Unit): Boolean
     fun stop()
     fun release()
 }
@@ -152,7 +152,7 @@ internal class AssetClipVoice(context: Context) : WorldClipPlayer {
         return choice
     }
 
-    override fun play(world: World, text: String, triggerMeters: Double?, onFailure: () -> Unit): Boolean {
+    override fun play(world: World, text: String, triggerMeters: Double?, volumePercent: Int, onFailure: () -> Unit): Boolean {
         if (world != World.LOS_SANTOS) return false
         val available = clips(world)
         if (available.isEmpty()) { Log.d(TAG, "${world.name} no-clips fallback: $text"); return false }
@@ -173,12 +173,12 @@ internal class AssetClipVoice(context: Context) : WorldClipPlayer {
         val resolved = plan.map { pick(world, it, available) }
         Log.d(TAG, "${world.name} play $resolved <- $text (trigger=${triggerMeters?.toInt()})")
         val mine = ++token
-        worker.execute { start(world, resolved, mine, onFailure) }
+        worker.execute { start(world, resolved, mine, volumePercent.coerceIn(VOICE_VOLUME_MIN_PERCENT, VOICE_VOLUME_MAX_PERCENT), onFailure) }
         return true
     }
 
     /** Prepares every clip first, links them with setNextMediaPlayer so they play back to back, then starts the first. */
-    private fun start(world: World, ids: List<String>, mine: Long, onFailure: () -> Unit) {
+    private fun start(world: World, ids: List<String>, mine: Long, volumePercent: Int, onFailure: () -> Unit) {
         main.post { if (mine == token) releasePlayers() }
         val prepared = ArrayList<MediaPlayer>()
         for (id in ids) {
@@ -188,7 +188,11 @@ internal class AssetClipVoice(context: Context) : WorldClipPlayer {
                 mp.setAudioAttributes(attrs)
                 mp.prepare()
             }.isSuccess
-            if (ok) prepared += mp else { Log.d(TAG, "${world.name} could not prepare $id"); runCatching { mp.release() } }
+            if (ok) {
+                val volume = voiceVolumeGain(volumePercent)
+                mp.setVolume(volume, volume)
+                prepared += mp
+            } else { Log.d(TAG, "${world.name} could not prepare $id"); runCatching { mp.release() } }
         }
         if (prepared.isEmpty()) { Log.d(TAG, "${world.name} nothing prepared for $ids"); main.post { if (mine == token) onFailure() }; return }
         for (i in 0 until prepared.size - 1) prepared[i].setNextMediaPlayer(prepared[i + 1])
@@ -201,7 +205,11 @@ internal class AssetClipVoice(context: Context) : WorldClipPlayer {
             mp.setOnErrorListener { p, what, extra -> Log.d(TAG, "${world.name} error on ${ids[i]}: $what/$extra"); runCatching { p.release() }; if (i == prepared.size - 1) main.post { finish() }; true }
         }
         main.post {
-            if (mine != token) { Log.d(TAG, "${world.name} superseded before start: ${ids.first()}"); prepared.forEach { runCatching { it.release() } }; return@post }
+            if (mine != token) {
+                Log.d(TAG, "${world.name} superseded before start: ${ids.first()}")
+                prepared.forEach { runCatching { it.release() } }
+                return@post
+            }
             players = prepared
             val audio = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
             focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)

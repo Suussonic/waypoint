@@ -70,6 +70,7 @@ data class NavState(
     val searchError: String? = null,
     val searchNote: String? = null,
     val voice: Boolean = true,
+    val voiceVolumePercent: Int = VOICE_VOLUME_DEFAULT_PERCENT,
     val gameVoice: Boolean = true,
     val imperial: Boolean = false,
     val hudSize: HudSize = HudSize.STANDARD,
@@ -149,6 +150,8 @@ class NavigationController(private val app: Application, private val repository:
         world = initialWorld,
         mode = TravelMode.entries.find{it.name==prefs.getString("mode",null)} ?: TravelMode.CAR,
         voice = prefs.getBoolean("voice",true), gameVoice = prefs.getBoolean("gameVoice",true), imperial = prefs.getBoolean("imperial",false),
+        voiceVolumePercent = prefs.getInt("voiceVolumePercent",VOICE_VOLUME_DEFAULT_PERCENT)
+            .coerceIn(VOICE_VOLUME_MIN_PERCENT,VOICE_VOLUME_MAX_PERCENT),
         hudSize = hudSizeFromPreference(prefs.getString("hudSize",null)),
         hudSide = hudSideFromPreference(prefs.getString("hudSide",null)),
         saved = readPlaces("saved"), recent = readPlaces("recent"),
@@ -874,6 +877,11 @@ class NavigationController(private val app: Application, private val repository:
         edit.apply()
     }
     fun toggleVoice() { _state.update{it.copy(voice=!it.voice)}; prefs.edit().putBoolean("voice",_state.value.voice).apply(); guidance.mute(!_state.value.voice) }
+    fun setVoiceVolumePercent(percent: Int) {
+        require(percent in VOICE_VOLUME_MIN_PERCENT..VOICE_VOLUME_MAX_PERCENT) { "Voice volume must be between 0 and 100 percent." }
+        prefs.edit().putInt("voiceVolumePercent",percent).apply()
+        _state.update { it.copy(voiceVolumePercent=percent) }
+    }
     fun toggleGameVoice() { _state.update { it.copy(gameVoice=!it.gameVoice) };prefs.edit().putBoolean("gameVoice",_state.value.gameVoice).apply() }
     fun toggleUnits() { _state.update{it.copy(imperial=!it.imperial)}; prefs.edit().putBoolean("imperial",_state.value.imperial).apply() }
     fun setHudSize(size: HudSize) {

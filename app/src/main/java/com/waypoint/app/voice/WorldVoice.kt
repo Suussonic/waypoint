@@ -93,6 +93,7 @@ internal class WorldGuidanceSpeaker(
     private val narrator:WorldVoiceNarrator=WorldVoiceNarrator(),
     private val fxVoice:FxVoice?=null,
     private val clips:WorldClipPlayer?=null,
+    private val voiceVolumePercent:()->Int={ VOICE_VOLUME_DEFAULT_PERCENT },
 ):SpokenInstructionObserver {
     override val muteState:StateFlow<Boolean> get()=delegate.muteState
     override fun setMuted(isMuted:Boolean) {
@@ -105,10 +106,12 @@ internal class WorldGuidanceSpeaker(
     }
     /** Worded in the world's manner and run through its effects; the plain Android voice is the fallback. */
     private fun speakStyled(spokenInstruction:SpokenInstruction,selected:World?) {
+        val volumePercent=voiceVolumePercent().coerceIn(VOICE_VOLUME_MIN_PERCENT,VOICE_VOLUME_MAX_PERCENT)
+        if(volumePercent==VOICE_VOLUME_MIN_PERCENT)return
         val style=selected?.voiceStyle()
         // Trevor's clips are only enabled in Los Santos; every other world keeps its styled TTS voice.
         if(clips!=null && selected==World.LOS_SANTOS && !muteState.value && spokenInstruction.text.isNotBlank()) {
-            val played=clips.play(selected,spokenInstruction.text,spokenInstruction.triggerDistanceBeforeManeuver) {
+            val played=clips.play(selected,spokenInstruction.text,spokenInstruction.triggerDistanceBeforeManeuver,volumePercent) {
                 tone(style)
                 delegate.onSpokenInstructionTrigger(narrator.decorate(spokenInstruction,selected))
             }
@@ -116,7 +119,7 @@ internal class WorldGuidanceSpeaker(
         }
         val decorated=narrator.decorate(spokenInstruction,selected)
         if(fxVoice!=null && selected!=null && !muteState.value) {
-            fxVoice.speak(decorated.text,selected.voiceFx(),style) {
+            fxVoice.speak(decorated.text,selected.voiceFx(),style,voiceVolumeGain(volumePercent)) {
                 tone(style)
                 delegate.onSpokenInstructionTrigger(decorated)
             }
