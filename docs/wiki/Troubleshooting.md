@@ -10,7 +10,7 @@ Tap **Locate**, grant precise location and enable Android location services. A c
 
 ## Spoken guidance is silent
 
-Check the Android text-to-speech engine, selected English voice and media volume. In Waypoint, turn **Voice guidance** off and on to retry engine initialization. Visual guidance remains available if the device speech engine is unavailable.
+Check Waypoint's **Voice volume** slider in Settings (set it above 0%), along with the Android text-to-speech engine, selected voice and media volume. In Waypoint, turn **Voice guidance** off and on to retry engine initialization. Visual guidance remains available if the device speech engine is unavailable.
 
 ## The day/night map does not change immediately
 

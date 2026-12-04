@@ -4,8 +4,13 @@ For the full notes and community acknowledgements, see the [Waypoint release pag
 
 ## Unreleased
 
-- Added a saved Settings control for navigation voice volume from 0% to 100%, affecting processed synthesized guidance and recorded clips without changing music or device volume.
+## 2.8.1
+
+- Added English and French language selection in Settings using Android's per-app language support (`values/`, `values-en-rGB/`, `values-fr/` and `locales_config.xml`). The choice persists across restarts and compatible in-place updates without an account or network service, covering Settings, 3D cursor options, map controls, search, the world catalogue, saved places, quests, Your journey, onboarding, offline maps, nearby places, transit planning, route previews, feedback links, update dialogs and Android Auto strings.
+- Added a saved Settings slider for navigation voice volume from 0% to 100% in 10% steps, affecting processed synthesized guidance and recorded clips without changing music or device volume. Plain Android text-to-speech fallback does not yet support this slider.
 - Clarified that the phone already shows current speed and the mapped posted limit during car guidance; posted-limit coverage depends on OpenStreetMap `maxspeed` tags.
+- Updated `tools/waypoint-motion` transitive dependency overrides (`cross-spawn`, `minimatch`, `terser`, `ws`) to resolve npm security advisories in the motion source check.
+- Credited **Suussonic**, who opened [PR #99](https://github.com/the-geeky-couldron/waypoint/pull/99) (multilanguage support) and [PR #108](https://github.com/the-geeky-couldron/waypoint/pull/108) (navigation voice volume control).
 
 ## 2.8.0
 

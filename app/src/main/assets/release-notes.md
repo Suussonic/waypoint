@@ -1,18 +1,21 @@
-# Waypoint 2.8.0
+# Waypoint 2.8.1
 
-This update brings Trevor's navigation voice to Los Santos and smooths navigation and cursor rendering.
+This update adds English and French language selection, an in-app navigation voice volume slider, and clearer speed-limit notes.
 
-## Trevor guides your drive through Los Santos
+## Choose English or French in Settings
 
-- Los Santos guidance can play pre-recorded Trevor clips for turns, distances, roundabouts, rerouting and arrival. Uncovered instructions and complete playback failures fall back to Android text-to-speech. Trevor's clips are included only for Los Santos.
+- Switch between **English** and **Français** in Settings using Android’s native per-app language support.
+- Your language stays saved across restarts and compatible in-place updates without an account or network service; uninstalling or clearing app data resets it.
+- French resources cover Settings, 3D cursor options, map controls, search, the world catalogue, saved places, quests, **Your journey**, onboarding, offline maps, nearby places, transit planning, route previews, feedback links, update dialogs and Android Auto strings. Some sensor, error and notification messages, release notes and provider-supplied names or route text can still appear in English.
 
-## A steady navigation camera
+## Adjust navigation voice volume separately
 
-- Fixed the up-and-down camera shake during navigation. GPS fixes no longer restart camera animations; the follow loop now owns position, bearing, zoom and tilt as the camera settles.
-- Fixed arrival guidance being cancelled when navigation stops, so the arrival line can play.
+- A saved **Voice volume** slider in Settings adjusts processed synthesized speech and recorded guidance clips from 0% to 100% in 10% steps without changing music or device volume.
+- Plain Android text-to-speech, used for standard instructions and fallback speech, does not yet support this slider.
+- Car guidance on the phone continues to show your current speed and the posted limit wherever OpenStreetMap provides a usable `maxspeed` tag.
 
-## Clearer 3D cursor previews
+## Credits for the features
 
-- Settings previews now show each vehicle from a three-quarter front angle, and Car, Motorcycle and Bicycle remain visible in flat and tilted map views.
+Thank you to **Suussonic**, who opened [PR #99](https://github.com/the-geeky-couldron/waypoint/pull/99) for English/French localization and [PR #108](https://github.com/the-geeky-couldron/waypoint/pull/108) for the in-app navigation voice volume control.
 
 Compatible updates preserve saved places, quests and settings.

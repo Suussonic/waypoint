@@ -30,11 +30,11 @@
 
 ---
 
-## What's new in 2.8.0
+## What's new in 2.8.1
 
-- **Trevor guides Los Santos:** pre-recorded clips cover turns, distances, roundabouts, rerouting and arrival. Uncovered instructions and playback failures use Android text-to-speech; clips are included only for Los Santos.
-- **Steadier guidance:** the navigation camera no longer shakes on GPS updates, and the arrival line is no longer cut off when guidance ends.
-- **Clearer 3D cursor previews:** Settings previews show each vehicle from a three-quarter front angle, and all three models remain visible in flat and tilted map views.
+- **English and French in Settings:** switch languages with Android's per-app language support across Settings, 3D cursor options, maps, worlds, saved places, quests, Your journey, offline maps, nearby places, transit, route previews and Android Auto strings. Your choice stays saved across restarts and compatible in-place updates; some sensor, error, notification and provider-supplied strings can still appear in English.
+- **Navigation voice volume slider:** adjust Waypoint's processed synthesized guidance and recorded clips from 0% to 100% in Settings without changing music or device volume. Plain Android text-to-speech fallback does not yet support this slider.
+- **Clearer speed-limit notes:** car guidance on the phone shows your current speed alongside the posted limit wherever OpenStreetMap provides a `maxspeed` tag.
 
 [Full release notes →](docs/releases/current.html)
 
@@ -65,6 +65,7 @@ Waypoint began with 27 game-inspired map worlds and has grown to 38, alongside n
 | [2.7.0](https://github.com/the-geeky-couldron/waypoint/releases/tag/v2.7.0) | Readable map symbols, steady camera pitch and an improved landscape HUD |
 | [2.7.5](https://github.com/the-geeky-couldron/waypoint/releases/tag/v2.7.5) | Three 3D vehicle cursors and clearer phone-map controls |
 | [2.8.0](https://github.com/the-geeky-couldron/waypoint/releases/tag/v2.8.0) | Trevor navigation voice in Los Santos, steadier camera and cursor fixes |
+| [2.8.1](https://github.com/the-geeky-couldron/waypoint/releases/tag/v2.8.1) | English and French localization and in-app navigation voice volume |
 
 **[Follow every release and see APK download growth →](docs/milestones.html)** Counts on the journey page are GitHub download events, not unique people or active installs.
 
@@ -178,6 +179,7 @@ Android Auto keeps Google Maps available in the launcher. Open Waypoint there to
 - **Pick up where you left off.** Save places, revisit recent destinations and switch worlds during a trip. Shared `geo:` and `google.navigation:` links ask for confirmation before Waypoint looks up or previews the imported destination.
 - **Stay under the limit.** While you drive, the phone HUD shows the posted speed limit beside your speed, turns your speed red when you pass it and speaks one gentle alert. Limits come from OpenStreetMap `maxspeed` tags, so they appear only where mappers have recorded one. Switch it off in Settings.
 - **Hear the directions.** Adjust Waypoint's processed voice guidance and recorded clips from 0% to 100% in Settings without changing music or device volume. The setting is saved on the device.
+- **Switch languages.** Choose English or French in Settings using Android's per-app language support. The choice stays saved across restarts and compatible in-place updates.
 - **See which bus to take.** Choose a destination, then **Bus & transit** to list the next buses, trams, metro and trains with the line, direction, boarding stop and live times where operators share them. Coverage depends on open timetable data and this first version is a trip list, not stop-by-stop guidance.
 - **Join the community.** The [Waypoint Discord](https://discord.gg/TQ9cEx6rsu) has a private channel for each of the 38 worlds, release notes and bug reports; Settings and What's New link to it.
 - **Support the project if you choose.** The [Waypoint Ko-fi page](https://ko-fi.com/thegeekycouldron) accepts optional tips. Payments are handled by Ko-fi, not the app.
@@ -198,7 +200,7 @@ Android Auto keeps Google Maps available in the launcher. Open Waypoint there to
 
 Installed versions check for a newer stable GitHub release on foreground entry, at most once every 30 minutes; you can check manually in Settings at any time. If an update is available, an in-app prompt appears when the idle map is visible. Review the release notes, choose **Download update**, and confirm installation in Android.
 
-The APK is checked against its checksum, package, version and installed signing identity. Waypoint shows What’s New once after a compatible update and keeps saved places and settings. This source tree is **Waypoint 2.8.0**; see the [release notes](docs/releases/current.html) and [changelog](CHANGELOG.md).
+The APK is checked against its checksum, package, version and installed signing identity. Waypoint shows What’s New once after a compatible update and keeps saved places and settings. This source tree is **Waypoint 2.8.1**; see the [release notes](docs/releases/current.html) and [changelog](CHANGELOG.md).
 
 ## Build from source
 

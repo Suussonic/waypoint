@@ -10,13 +10,13 @@ The theme changes map presentation only. Switching worlds during a route keeps t
 
 ## Voice guidance
 
-The default spoken voice comes from the Android text-to-speech engine and voice selected in device settings. On the four recorded-pack worlds, exact recorded prompts can play while TTS starts or is unavailable; uncovered instructions remain visible and use TTS when it is ready.
+The default spoken voice comes from the Android text-to-speech engine and voice selected in device settings. Los Santos also includes pre-recorded Trevor navigation clips for turns, distances, roundabouts, rerouting and arrival; uncovered instructions and playback failures fall back to Android TTS while visual guidance remains available.
 
 **Voice volume** in Settings adjusts processed guidance and recorded clips from 0% to 100% without changing music or device volume. The level is saved on the device. Plain Android TTS, used for standard instructions and as a fallback, does not yet support this setting. Actual loudness depends on the selected speech voice, audio hardware and system volume.
 
-**World voice style** gives each of the 38 worlds its own bounded pitch/rate profile and original introductory phrases. Skyrim, Forza Horizon, the DOS Atlas and Liberty City also have optional recorded Waze-style prompt sets for maneuvers with exact clip matches. GLaDOS is used as a computer-like voice for the DOS Atlas theme, not as a DOS game character. The other worlds keep their distinct Android TTS profiles unless a compatible, licensed recorded pack is added.
+**World voice style** gives each of the 38 worlds its own bounded pitch/rate profile and original introductory phrases. Only Los Santos includes pre-recorded Trevor clips; every other world keeps its distinct styled Android TTS profile.
 
-Recorded packs contain only common maneuver and distance prompts. Waypoint uses a recording only when it can preserve the complete route instruction; named roads, unsupported wording or distances fall back to Android TTS with the original instruction intact. The recording player does not own route selection, timing, rerouting or ETA; Ferrostar remains in charge of those. The packs currently provide English clips. See [[Sources and Licensing]] for their sources and license notes.
+Recorded clips cover common maneuver, distance, roundabout, rerouting and arrival prompts without voicing street names. Uncovered wording or playback failures fall back to Android TTS with the original instruction intact. The clip player does not own route selection, timing, rerouting or ETA; Ferrostar remains in charge of those. Recorded clips currently use English. See [[Sources and Licensing]] for attribution and license notes.
 
 ## Speed limit warning
 
