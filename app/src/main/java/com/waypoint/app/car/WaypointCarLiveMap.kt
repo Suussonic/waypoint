@@ -59,6 +59,8 @@ internal class WaypointCarLiveMap(context: Context, private val overlay: Waypoin
     private var nightWatcher: Job?=null
     private var styleEpoch=0
     private var styleReady=false
+    private var adaptiveLabels: AdaptiveMapLabels?=null
+    private var lastLabelScale: Float?=null
     private var state=NavState()
     private var camera=CameraPosition.Builder().target(LatLng(PreviewCenter.lat,PreviewCenter.lon)).zoom(15.2).build()
     private var visibleArea=Rect()
@@ -153,6 +155,7 @@ internal class WaypointCarLiveMap(context: Context, private val overlay: Waypoin
             return
         }
         if(!styleReady)return
+        syncLabelSize()
         syncRoute()
         syncAlternates()
         syncDestination()
@@ -197,6 +200,8 @@ internal class WaypointCarLiveMap(context: Context, private val overlay: Waypoin
                 if(epoch!=styleEpoch)return@setStyle
                 style.addImages(images)
                 style.raiseBuildingExtrusionsAboveRoads()
+                adaptiveLabels=AdaptiveMapLabels(json)
+                lastLabelScale=null
                 val art=world.mapArt()
                 // Other ways to the same place sit quietly under the chosen line, as on the phone.
                 style.addSource(GeoJsonSource("car-route-alt",FeatureCollection.fromFeatures(emptyArray<Feature>())))
@@ -207,9 +212,9 @@ internal class WaypointCarLiveMap(context: Context, private val overlay: Waypoin
                 style.addSource(GeoJsonSource("car-route-alt-labels",FeatureCollection.fromFeatures(emptyArray<Feature>())))
                 style.addSource(GeoJsonSource("car-route",Feature.fromGeometry(LineString.fromLngLats(emptyList()))))
                 style.addRouteLayerBelowBuildings(LineLayer("car-route-casing","car-route").withProperties(
-                    lineColor("#161716"),lineWidth(art.routeWidth+3f),lineDasharray(world.routeLineDash(state.mode,state.navigating)),lineJoin(Property.LINE_JOIN_ROUND),lineCap(Property.LINE_CAP_ROUND)))
+                    lineColor("#161716"),lineWidth(if(world==World.NIGHT_CITY)routeWidthAtZoom(art.routeWidth,4f) else org.maplibre.android.style.expressions.Expression.literal(art.routeWidth+3f)),lineDasharray(world.routeLineDash(state.mode,state.navigating)),lineJoin(Property.LINE_JOIN_ROUND),lineCap(Property.LINE_CAP_ROUND)))
                 style.addRouteLayerBelowBuildings(LineLayer("car-route-line","car-route").withProperties(
-                    lineColor(world.routeColor),lineWidth(art.routeWidth),lineDasharray(world.routeLineDash(state.mode,state.navigating)),lineJoin(Property.LINE_JOIN_ROUND),lineCap(Property.LINE_CAP_ROUND)))
+                    lineColor(world.routeColor),lineWidth(if(world==World.NIGHT_CITY)routeWidthAtZoom(art.routeWidth,0f) else org.maplibre.android.style.expressions.Expression.literal(art.routeWidth)),lineDasharray(world.routeLineDash(state.mode,state.navigating)),lineJoin(Property.LINE_JOIN_ROUND),lineCap(Property.LINE_CAP_ROUND)))
                 style.addLayer(SymbolLayer("car-route-alt-label","car-route-alt-labels").withProperties(
                     textField(get("label")),textFont(arrayOf(world.mapFontName())),textSize(14f),
                     textColor(if(art.lightLabels)"#EEEEDF" else "#282E26"),textHaloColor(if(art.lightLabels)"#18201C" else "#E3DABF"),
@@ -228,9 +233,23 @@ internal class WaypointCarLiveMap(context: Context, private val overlay: Waypoin
                 lastDestination=null;lastCameraKey=null
                 // A new style owns fresh sources even when the driver has not moved.
                 renderedPosition=null
-                syncRoute();syncAlternates();syncDestination();syncMotion()
+                syncLabelSize();syncRoute();syncAlternates();syncDestination();syncMotion()
             }
         }
+    }
+
+    private fun syncLabelSize() {
+        val style=map?.style ?: return
+        val density=resources.displayMetrics.density.takeIf { it>0f } ?: 1f
+        val scale=adaptiveMapLabelScale(state.adaptiveNameSize,width/density,height/density,state.adaptiveNameStrength)
+        if(scale==lastLabelScale)return
+        adaptiveLabels?.apply(style,scale)
+        lastLabelScale=scale
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w,h,oldw,oldh)
+        if(styleReady)syncLabelSize()
     }
 
     private fun syncRoute() {

@@ -1,5 +1,7 @@
 # Android Auto
 
+The phone's **Adaptive name size** setting also applies to the projected map. It scales map labels according to the projected surface's dimensions and density; the slider controls the strength and is saved on the device. Enlarged road names can overlap to reduce omissions, and some may still be hidden on short streets. Turning the setting off restores each world's original label sizes and collision rules. In Night City, the selected route is also drawn wider on Android Auto, independently of this setting.
+
 Waypoint projects the phone's selected world and navigation session to the Android Auto screen. Search, saved places, route preview, map movement, recentering, zoom, distance units and voice settings use host-safe car templates. Selecting another world on the phone changes the car map without ending the route.
 
 ## Enable Waypoint

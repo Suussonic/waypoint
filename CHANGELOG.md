@@ -4,6 +4,9 @@ For the full notes and community acknowledgements, see the [Waypoint release pag
 
 ## Unreleased
 
+- Added an optional adaptive map name size for phone and Android Auto screens, with a saved strength slider and English and French settings. Enlarged road names can overlap to reduce labels disappearing due to collisions.
+- Widened the Night City selected route on Android Auto to make it easier to follow.
+
 ## 2.8.1
 
 - Added English and French language selection in Settings using Android's per-app language support (`values/`, `values-en-rGB/`, `values-fr/` and `locales_config.xml`). The choice persists across restarts and compatible in-place updates without an account or network service, covering Settings, 3D cursor options, map controls, search, the world catalogue, saved places, quests, Your journey, onboarding, offline maps, nearby places, transit planning, route previews, feedback links, update dialogs and Android Auto strings.

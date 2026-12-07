@@ -683,6 +683,34 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
                 SettingRow(stringResource(R.string.settings_perspective),stringResource(R.string.settings_perspective_summary),state.tilted,controller::toggleTilt)
                 CursorModelSettings(state,controller)
                 SettingRow(stringResource(R.string.settings_north_up),stringResource(R.string.settings_north_up_summary),state.keepMapNorthUp,controller::toggleMapOrientation)
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_adaptive_name_size),style=MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_adaptive_name_size_summary),style=MaterialTheme.typography.bodySmall,color=Muted)
+                    }
+                    val title=stringResource(R.string.settings_adaptive_name_size)
+                    Checkbox(checked=state.adaptiveNameSize,onCheckedChange=controller::setAdaptiveNameSize,
+                        modifier=Modifier.semantics { contentDescription=title })
+                }
+                if(state.adaptiveNameSize) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal=4.dp)) {
+                        val title=stringResource(R.string.settings_adaptive_name_strength)
+                        val value=stringResource(R.string.settings_adaptive_name_strength_value,state.adaptiveNameStrength)
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                            Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleSmall)
+                            Text(value,style=MaterialTheme.typography.titleSmall,color=WaypointColors.accent)
+                        }
+                        Slider(
+                            value=state.adaptiveNameStrength.toFloat(),
+                            onValueChange={controller.setAdaptiveNameStrength(it.roundToInt())},
+                            valueRange=0f..100f,
+                            steps=9,
+                            modifier=Modifier.semantics { contentDescription=title;stateDescription=value },
+                            colors=SliderDefaults.colors(thumbColor=WaypointColors.accent,
+                                activeTrackColor=WaypointColors.accent,inactiveTrackColor=Muted.copy(alpha=.35f)),
+                        )
+                    }
+                }
                 HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
                 Text(stringResource(R.string.settings_map_controls), style=MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.settings_map_controls_summary),

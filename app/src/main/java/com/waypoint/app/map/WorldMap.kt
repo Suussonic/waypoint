@@ -25,6 +25,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -60,6 +62,9 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
     val motionFrameIntervalMillis=remember(context) { mapMotionFrameIntervalMillis(context) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var styleReady by remember { mutableIntStateOf(0) }
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
+    var adaptiveLabels by remember { mutableStateOf<AdaptiveMapLabels?>(null) }
+    val labelScale=adaptiveMapLabelScale(state.adaptiveNameSize,mapSize.width/density.density,mapSize.height/density.density,state.adaptiveNameStrength)
     val landscape=LocalConfiguration.current.orientation==Configuration.ORIENTATION_LANDSCAPE
     val rawDisplayPosition=if(state.navigating)navigationDisplayPosition(state.fix,state.progress,state.offRoute,state.accuracy) else state.fix
     val routeBearing=if(state.navigating && !state.offRoute)state.route?.let { route ->
@@ -294,7 +299,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
                 } else false
             }
         }
-    }},modifier=Modifier.fillMaxSize(),update={it.visibility=if(active)android.view.View.VISIBLE else android.view.View.INVISIBLE})
+    }},modifier=Modifier.fillMaxSize().onSizeChanged { mapSize=it },update={it.visibility=if(active)android.view.View.VISIBLE else android.view.View.INVISIBLE})
     if(showScaleBar && active) {
         val insets=scaleBarInsets ?: MapViewportInsets(0,0,0,0)
         val leftInset=with(density){insets.left.toDp()}
@@ -372,6 +377,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             if(currentState.world!=requestedWorld || styleEpoch[0]!=requestedEpoch)return@setStyle
             val world=requestedWorld
             val art=world.mapArt()
+            adaptiveLabels=AdaptiveMapLabels(json)
             style.addImages(images)
             style.raiseBuildingExtrusionsAboveRoads()
             reportVisibleMapArea(m)
@@ -460,6 +466,18 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             style.addLayer(SymbolLayer("position-arrow","position").withProperties(iconImage("nav-arrow"),iconSize(playerIconSize(0.55f)),iconAnchor("center"),iconOffset(arrayOf(0f,0f)),iconAllowOverlap(true),iconIgnorePlacement(true),iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),iconRotate(renderedBearing[0])))
             loadedStyleFile=requestedFile;styleReady=requestedEpoch
         }
+    }
+    LaunchedEffect(map,styleReady,active,labelScale) {
+        if(!active || styleReady==0)return@LaunchedEffect
+        val style=map?.style ?: return@LaunchedEffect
+        adaptiveLabels?.apply(style,labelScale)
+        val poi=mapLabelSize(listOf(12f to 11f,16f to 12f,18f to 14f,20f to 16f),labelScale)
+        listOf("waypoint-other-places","waypoint-discovery-places","waypoint-utility-places",
+            "waypoint-community-places","waypoint-support-places","waypoint-social-places","waypoint-essential-places").forEach {
+            style.getLayerAs<SymbolLayer>(it)?.setProperties(textSize(poi))
+        }
+        style.getLayerAs<SymbolLayer>("nearby-place-marker")?.setProperties(
+            textSize(mapLabelSize(listOf(13f to 11f,15f to 12f,17f to 13f,19f to 14f,21f to 15f),labelScale)))
     }
     LaunchedEffect(active,styleReady,state.mode,state.navigating,state.offRoute,state.routing,mapNight) {
         if(!active || styleReady==0)return@LaunchedEffect
