@@ -2,6 +2,7 @@ package com.waypoint.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class AdaptiveMapLabelsTest {
@@ -20,5 +21,17 @@ class AdaptiveMapLabelsTest {
         assertTrue(expression, expression.contains("15.0"))
         assertTrue(expression, expression.contains("18.0"))
         assertTrue(expression, expression.contains("8.0"))
+    }
+
+    @Test fun unsupportedLabelExpressionsAreSkipped() {
+        val labels=AdaptiveMapLabels(
+            """{"layers":[{"id":"future-label","type":"symbol","layout":{"text-field":"name","text-size":["step",["zoom"],10,12,16]}}]}"""
+        )
+        assertEquals(setOf("future-label"),labels.unsupportedLayerIds)
+    }
+
+    @Test fun roadLabelOverlapRequiresMeaningfulEnlargement() {
+        assertFalse(enlargedRoadLabelsMayOverlap(1.03f))
+        assertTrue(enlargedRoadLabelsMayOverlap(ROAD_LABEL_OVERLAP_MIN_SCALE))
     }
 }

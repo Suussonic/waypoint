@@ -20,6 +20,15 @@ import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.SymbolLayer
 
 class AdaptiveMapRenderingTest {
+    private fun await(description:String,condition:()->Boolean) {
+        val deadline=SystemClock.elapsedRealtime()+15_000
+        while(SystemClock.elapsedRealtime()<deadline) {
+            if(condition())return
+            SystemClock.sleep(50)
+        }
+        fail("Timed out waiting for $description")
+    }
+
     private fun findMap(view: View): MapView? {
         if (view is MapView) return view
         if (view is ViewGroup) for (i in 0 until view.childCount) findMap(view.getChildAt(i))?.let { return it }
@@ -35,38 +44,67 @@ class AdaptiveMapRenderingTest {
                 (activity.application as WaypointApplication).navigation.setVisible(false)
                 activity.setContent { WorldMap(state.value, {}, {}, Modifier.fillMaxSize()) }
             }
-            SystemClock.sleep(4000)
             scenario.onActivity { activity -> findMap(activity.window.decorView)!!.getMapAsync { map = it } }
             var before: String? = null
-            repeat(40) {
-                if (before == null) {
-                    inst.runOnMainSync {
-                        before = map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()
-                    }
-                    if (before == null) SystemClock.sleep(250)
+            var poiBefore:String?=null
+            var nearbyBefore:String?=null
+            await("phone road and place labels") {
+                inst.runOnMainSync {
+                    val style=map?.style
+                    before=style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()
+                    poiBefore=style?.getLayerAs<SymbolLayer>("waypoint-essential-places")?.textSize?.expression?.toString()
+                    nearbyBefore=style?.getLayerAs<SymbolLayer>("nearby-place-marker")?.textSize?.expression?.toString()
                 }
+                before!=null && poiBefore!=null && nearbyBefore!=null
             }
             assertNotNull("Road label expression", before)
+            assertNotNull("POI label expression",poiBefore)
+            assertNotNull("Nearby-place label expression",nearbyBefore)
             inst.runOnMainSync { state.value = state.value.copy(adaptiveNameSize = true) }
-            SystemClock.sleep(1000)
             var enlarged: String? = null
-            inst.runOnMainSync { enlarged = map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString() }
+            var poiEnlarged:String?=null
+            var nearbyEnlarged:String?=null
+            await("enlarged phone labels") {
+                inst.runOnMainSync {
+                    val style=map?.style
+                    enlarged=style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()
+                    poiEnlarged=style?.getLayerAs<SymbolLayer>("waypoint-essential-places")?.textSize?.expression?.toString()
+                    nearbyEnlarged=style?.getLayerAs<SymbolLayer>("nearby-place-marker")?.textSize?.expression?.toString()
+                }
+                enlarged!=before && poiEnlarged!=poiBefore && nearbyEnlarged!=nearbyBefore
+            }
             assertNotEquals("Enabled size should change", before, enlarged)
             inst.runOnMainSync {
-                assertEquals(true, map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textAllowOverlap.value)
+                val roadLabels=map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!
+                assertEquals(true,roadLabels.textAllowOverlap.value)
+                assertEquals(true,roadLabels.textIgnorePlacement.value)
                 state.value = state.value.copy(adaptiveNameStrength = 100)
             }
-            SystemClock.sleep(1000)
-            inst.runOnMainSync {
-                assertNotEquals(enlarged, map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textSize.expression.toString())
+            await("updated phone label strength") {
+                var changed=false
+                inst.runOnMainSync {
+                    changed=map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()!=enlarged
+                }
+                changed
             }
             inst.runOnMainSync { state.value = state.value.copy(adaptiveNameSize = false) }
-            SystemClock.sleep(1000)
             var restored: String? = null
-            inst.runOnMainSync { restored = map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString() }
+            var poiRestored:String?=null
+            var nearbyRestored:String?=null
+            await("restored phone labels") {
+                inst.runOnMainSync {
+                    val style=map?.style
+                    restored=style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()
+                    poiRestored=style?.getLayerAs<SymbolLayer>("waypoint-essential-places")?.textSize?.expression?.toString()
+                    nearbyRestored=style?.getLayerAs<SymbolLayer>("nearby-place-marker")?.textSize?.expression?.toString()
+                }
+                restored==before && poiRestored==poiBefore && nearbyRestored==nearbyBefore
+            }
             assertEquals("Original size should be restored", before, restored)
             inst.runOnMainSync {
-                assertEquals(false, map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textAllowOverlap.value)
+                val roadLabels=map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!
+                assertEquals(false,roadLabels.textAllowOverlap.value)
+                assertEquals(false,roadLabels.textIgnorePlacement.value)
             }
         }
     }
@@ -88,13 +126,11 @@ class AdaptiveMapRenderingTest {
                     findMap(carView)!!.getMapAsync { map = it }
                 }
                 var before: String? = null
-                repeat(60) {
-                    if (before == null) {
-                        inst.runOnMainSync {
-                            before = map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()
-                        }
-                        if (before == null) SystemClock.sleep(250)
+                await("projected road labels") {
+                    inst.runOnMainSync {
+                        before=map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()
                     }
+                    before!=null
                 }
                 assertNotNull("Projected road labels", before)
                 inst.runOnMainSync {
@@ -104,14 +140,24 @@ class AdaptiveMapRenderingTest {
                     view!!.update(NavState(world = World.NIGHT_CITY, adaptiveNameSize = true),
                         camera, Rect(0, 0, 800, 480), false, true)
                 }
-                SystemClock.sleep(300)
+                await("enlarged projected road labels") {
+                    var changed=false
+                    inst.runOnMainSync {
+                        changed=map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")?.textSize?.expression?.toString()!=before
+                    }
+                    changed
+                }
                 inst.runOnMainSync {
-                    val after = map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textSize.expression.toString()
-                    assertNotEquals("Projected labels should enlarge", before, after)
                     assertEquals(true, map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textAllowOverlap.value)
                     view!!.update(NavState(world = World.NIGHT_CITY), camera, Rect(0, 0, 800, 480), false, true)
-                    assertEquals(before, map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textSize.expression.toString())
-                    assertEquals(false, map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textAllowOverlap.value)
+                }
+                await("restored projected road labels") {
+                    var restored=false
+                    inst.runOnMainSync {
+                        val labels=map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")
+                        restored=labels!=null && labels.textSize.expression?.toString()==before && labels.textAllowOverlap.value==false
+                    }
+                    restored
                 }
             } finally {
                 scenario.onActivity { view?.destroy() }

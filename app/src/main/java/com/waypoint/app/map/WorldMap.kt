@@ -64,7 +64,10 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
     var styleReady by remember { mutableIntStateOf(0) }
     var mapSize by remember { mutableStateOf(IntSize.Zero) }
     var adaptiveLabels by remember { mutableStateOf<AdaptiveMapLabels?>(null) }
-    val labelScale=adaptiveMapLabelScale(state.adaptiveNameSize,mapSize.width/density.density,mapSize.height/density.density,state.adaptiveNameStrength)
+    var lastLabelScale by remember { mutableStateOf<Float?>(null) }
+    val mapSizeReady=mapSize.width>0 && mapSize.height>0
+    val labelScale=if(state.adaptiveNameSize && !mapSizeReady)1f else
+        adaptiveMapLabelScale(state.adaptiveNameSize,mapSize.width/density.density,mapSize.height/density.density,state.adaptiveNameStrength)
     val landscape=LocalConfiguration.current.orientation==Configuration.ORIENTATION_LANDSCAPE
     val rawDisplayPosition=if(state.navigating)navigationDisplayPosition(state.fix,state.progress,state.offRoute,state.accuracy) else state.fix
     val routeBearing=if(state.navigating && !state.offRoute)state.route?.let { route ->
@@ -344,13 +347,14 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
         if(!active || styleReady>0 && loadedStyleFile==requestedStyleFile)return@LaunchedEffect
         // Cancel synchronously before setStyle destroys native layer handles.
         styleEpoch[0]++;positionFrames[0]?.cancel();positionFrames[0]=null
-        styleReady=0; currentError(null)
+        styleReady=0;lastLabelScale=null;currentError(null)
         val requestedWorld=state.world
         val requestedNight=mapNight
         val requestedFile=requestedStyleFile
         val requestedEpoch=styleEpoch[0]
-        val (json,images)=withContext(Dispatchers.Default) {
+        val (json,images,parsedLabels)=withContext(Dispatchers.Default) {
             val source=context.assets.open("styles/$requestedFile.json").bufferedReader().use{it.readText()}
+            val labels=AdaptiveMapLabels(source)
             val poiCategories=MapPoiCategories.all(context)
             val prepared=HashMap<String,Bitmap>(poiCategories.size+12).apply {
                 mapMaterial(context,requestedWorld,requestedNight)?.let { put("world-material",it) }
@@ -369,7 +373,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
                 put("pixel-water",BitmapFactory.decodeResource(context.resources,R.drawable.pixel_water))
                 put("paper-fibre",BitmapFactory.decodeResource(context.resources,R.drawable.paper_fibre))
             }
-            source to prepared
+            Triple(source,prepared,labels)
         }
         if(styleEpoch[0]!=requestedEpoch || !active)return@LaunchedEffect
         val styleUri=withContext(Dispatchers.IO) { OfflineMapStyleFile.write(context,json) }
@@ -377,7 +381,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             if(currentState.world!=requestedWorld || styleEpoch[0]!=requestedEpoch)return@setStyle
             val world=requestedWorld
             val art=world.mapArt()
-            adaptiveLabels=AdaptiveMapLabels(json)
+            adaptiveLabels=parsedLabels
             style.addImages(images)
             style.raiseBuildingExtrusionsAboveRoads()
             reportVisibleMapArea(m)
@@ -413,17 +417,14 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             val readablePoiScale=art.poiScale.coerceAtLeast(1.1f)*1.2f
             fun poiIconSize(scale:Float)=interpolate(linear(),zoom(),
                 stop(12f,1.15f*scale),stop(14f,1.15f*scale),stop(16f,1.3f*scale),stop(18f,1.6f*scale),stop(20f,1.95f*scale),stop(22f,2.2f*scale))
-            fun poiTextSize()=interpolate(linear(),zoom(),stop(12f,11f),stop(16f,12f),stop(18f,14f),stop(20f,16f))
             // Nearby-result sprites used to be less than half the size of the static POI blips.
             // Keep their artwork and labels in the same visual range as the player zooms in.
             fun nearbyIconSize()=interpolate(linear(),zoom(),
                 stop(13f,1.32f),stop(15f,1.5f),stop(17f,1.78f),stop(19f,2.14f),stop(21f,2.45f))
-            fun nearbyTextSize()=interpolate(linear(),zoom(),
-                stop(13f,11f),stop(15f,12f),stop(17f,13f),stop(19f,14f),stop(21f,15f))
             fun poiLayer(id:String, minZoom:Float, filter:org.maplibre.android.style.expressions.Expression, scale:Float)=
                 SymbolLayer(id,"openmaptiles").withSourceLayer("poi").apply{this.minZoom=minZoom}.withFilter(filter).withProperties(
                     iconImage(poiIcon),iconSize(poiIconSize(scale)),iconAllowOverlap(false),iconPadding(5f),
-                    textFont(arrayOf(world.mapFontName())),textField(poiLabel),textSize(poiTextSize()),textOptional(true),
+                    textFont(arrayOf(world.mapFontName())),textField(poiLabel),textSize(mapLabelSize(POI_LABEL_SIZE_STOPS,labelScale)),textOptional(true),
                     textColor(if(art.lightLabels)"#EEEEDF" else "#282E26"),
                     textHaloColor(if(art.lightLabels)"#18201C" else "#E3DABF"),textHaloWidth(1.5f),textOffset(arrayOf(0f,2f)))
             // Show ranked landmarks sooner, then add detail without crowding streets.
@@ -456,7 +457,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             style.addSource(GeoJsonSource("nearby-results",FeatureCollection.fromFeatures(emptyArray<Feature>())))
             style.addLayer(SymbolLayer("nearby-place-marker","nearby-results").withProperties(
                 iconImage(get("poi_icon")),iconSize(nearbyIconSize()),iconAllowOverlap(false),iconIgnorePlacement(false),
-                textField(get("name")),textFont(arrayOf(world.mapFontName())),textSize(nearbyTextSize()),textOptional(true),
+                textField(get("name")),textFont(arrayOf(world.mapFontName())),textSize(mapLabelSize(NEARBY_LABEL_SIZE_STOPS,labelScale)),textOptional(true),
                 textOffset(arrayOf(0f,1.15f)),textColor(if(art.lightLabels)"#EEEEDF" else "#282E26"),
                 textHaloColor(if(art.lightLabels)"#18201C" else "#E3DABF"),textHaloWidth(1.5f),
             ))
@@ -464,20 +465,25 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             style.addSource(GeoJsonSource("accuracy",FeatureCollection.fromFeatures(emptyArray<Feature>())))
             style.addLayer(FillLayer("position-accuracy","accuracy").withProperties(fillColor("#9CCBD8"),fillOpacity(.10f),fillOutlineColor("#9CCBD8")))
             style.addLayer(SymbolLayer("position-arrow","position").withProperties(iconImage("nav-arrow"),iconSize(playerIconSize(0.55f)),iconAnchor("center"),iconOffset(arrayOf(0f,0f)),iconAllowOverlap(true),iconIgnorePlacement(true),iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),iconRotate(renderedBearing[0])))
+            parsedLabels.apply(style,labelScale)
+            lastLabelScale=labelScale
             loadedStyleFile=requestedFile;styleReady=requestedEpoch
         }
     }
     LaunchedEffect(map,styleReady,active,labelScale) {
         if(!active || styleReady==0)return@LaunchedEffect
+        if(state.adaptiveNameSize && !mapSizeReady)return@LaunchedEffect
+        if(lastLabelScale==labelScale)return@LaunchedEffect
         val style=map?.style ?: return@LaunchedEffect
         adaptiveLabels?.apply(style,labelScale)
-        val poi=mapLabelSize(listOf(12f to 11f,16f to 12f,18f to 14f,20f to 16f),labelScale)
+        val poi=mapLabelSize(POI_LABEL_SIZE_STOPS,labelScale)
         listOf("waypoint-other-places","waypoint-discovery-places","waypoint-utility-places",
             "waypoint-community-places","waypoint-support-places","waypoint-social-places","waypoint-essential-places").forEach {
             style.getLayerAs<SymbolLayer>(it)?.setProperties(textSize(poi))
         }
         style.getLayerAs<SymbolLayer>("nearby-place-marker")?.setProperties(
-            textSize(mapLabelSize(listOf(13f to 11f,15f to 12f,17f to 13f,19f to 14f,21f to 15f),labelScale)))
+            textSize(mapLabelSize(NEARBY_LABEL_SIZE_STOPS,labelScale)))
+        lastLabelScale=labelScale
     }
     LaunchedEffect(active,styleReady,state.mode,state.navigating,state.offRoute,state.routing,mapNight) {
         if(!active || styleReady==0)return@LaunchedEffect

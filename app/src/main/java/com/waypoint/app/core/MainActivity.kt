@@ -29,6 +29,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.*
@@ -683,26 +684,27 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
                 SettingRow(stringResource(R.string.settings_perspective),stringResource(R.string.settings_perspective_summary),state.tilted,controller::toggleTilt)
                 CursorModelSettings(state,controller)
                 SettingRow(stringResource(R.string.settings_north_up),stringResource(R.string.settings_north_up_summary),state.keepMapNorthUp,controller::toggleMapOrientation)
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.settings_adaptive_name_size),style=MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.settings_adaptive_name_size_summary),style=MaterialTheme.typography.bodySmall,color=Muted)
-                    }
-                    val title=stringResource(R.string.settings_adaptive_name_size)
-                    Checkbox(checked=state.adaptiveNameSize,onCheckedChange=controller::setAdaptiveNameSize,
-                        modifier=Modifier.semantics { contentDescription=title })
-                }
+                SettingRow(
+                    stringResource(R.string.settings_adaptive_name_size),
+                    stringResource(R.string.settings_adaptive_name_size_summary),
+                    state.adaptiveNameSize,
+                    { controller.setAdaptiveNameSize(!state.adaptiveNameSize) },
+                )
                 if(state.adaptiveNameSize) {
                     Column(Modifier.fillMaxWidth().padding(horizontal=4.dp)) {
+                        var previewStrength by remember(state.adaptiveNameStrength) {
+                            mutableIntStateOf(state.adaptiveNameStrength)
+                        }
                         val title=stringResource(R.string.settings_adaptive_name_strength)
-                        val value=stringResource(R.string.settings_adaptive_name_strength_value,state.adaptiveNameStrength)
+                        val value=stringResource(R.string.settings_adaptive_name_strength_value,previewStrength)
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                             Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleSmall)
                             Text(value,style=MaterialTheme.typography.titleSmall,color=WaypointColors.accent)
                         }
                         Slider(
-                            value=state.adaptiveNameStrength.toFloat(),
-                            onValueChange={controller.setAdaptiveNameStrength(it.roundToInt())},
+                            value=previewStrength.toFloat(),
+                            onValueChange={previewStrength=it.roundToInt()},
+                            onValueChangeFinished={controller.setAdaptiveNameStrength(previewStrength)},
                             valueRange=0f..100f,
                             steps=9,
                             modifier=Modifier.semantics { contentDescription=title;stateDescription=value },
@@ -897,7 +899,20 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
         Image(bitmap=bitmap,contentDescription=null,modifier=Modifier.size(26.dp))
     }
 }
-@Composable fun SettingRow(title:String,subtitle:String,checked:Boolean,action:()->Unit) { Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)){Text(title,style=MaterialTheme.typography.titleMedium);Text(subtitle,style=MaterialTheme.typography.bodySmall,color=Muted)};Switch(checked,onCheckedChange={action()},modifier=Modifier.semantics { contentDescription=title }) } }
+@Composable fun SettingRow(title:String,subtitle:String,checked:Boolean,action:()->Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min=48.dp)
+            .toggleable(checked,role=Role.Switch) { action() }
+            .semantics { contentDescription=title },
+        verticalAlignment=Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title,style=MaterialTheme.typography.titleMedium)
+            Text(subtitle,style=MaterialTheme.typography.bodySmall,color=Muted)
+        }
+        Switch(checked,onCheckedChange=null)
+    }
+}
 @Composable private fun VoiceVolumeControl(volumePercent:Int,onVolumeChanged:(Int)->Unit) {
     var previewVolume by remember(volumePercent) { mutableIntStateOf(volumePercent) }
     val title=stringResource(R.string.settings_voice_volume)
