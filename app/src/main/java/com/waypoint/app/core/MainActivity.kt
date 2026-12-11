@@ -29,7 +29,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.*
@@ -728,7 +727,7 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
                         val value=stringResource(R.string.settings_adaptive_name_strength_value,previewStrength)
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                             Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleSmall)
-                            Text(value,style=MaterialTheme.typography.titleSmall,color=WaypointColors.accent)
+                            Text(value,style=MaterialTheme.typography.titleSmall,color=shellAccent)
                         }
                         Slider(
                             value=previewStrength.toFloat(),
@@ -737,8 +736,8 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
                             valueRange=0f..100f,
                             steps=9,
                             modifier=Modifier.semantics { contentDescription=title;stateDescription=value },
-                            colors=SliderDefaults.colors(thumbColor=WaypointColors.accent,
-                                activeTrackColor=WaypointColors.accent,inactiveTrackColor=Muted.copy(alpha=.35f)),
+                            colors=SliderDefaults.colors(thumbColor=shellAccent,
+                                activeTrackColor=shellAccent,inactiveTrackColor=Muted.copy(alpha=.35f)),
                         )
                     }
                 }
@@ -930,16 +929,14 @@ fun WaypointApp(controller: NavigationController,state: NavState,destinationLaun
 }
 @Composable fun SettingRow(title:String,subtitle:String,checked:Boolean,action:()->Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min=48.dp)
-            .toggleable(checked,role=Role.Switch) { action() }
-            .semantics { contentDescription=title },
+        Modifier.fillMaxWidth().heightIn(min=48.dp),
         verticalAlignment=Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title,style=MaterialTheme.typography.titleMedium)
             Text(subtitle,style=MaterialTheme.typography.bodySmall,color=Muted)
         }
-        Switch(checked,onCheckedChange=null)
+        Switch(checked,onCheckedChange={action()},modifier=Modifier.semantics { contentDescription=title })
     }
 }
 @Composable private fun VoiceVolumeControl(volumePercent:Int,onVolumeChanged:(Int)->Unit) {

@@ -250,7 +250,7 @@ internal class WaypointCarLiveMap(
         val density=surfaceDensity.takeIf { it.isFinite() && it>0f } ?: 1f
         val scale=adaptiveMapLabelScale(state.adaptiveNameSize,width/density,height/density,state.adaptiveNameStrength)
         if(scale==lastLabelScale)return
-        adaptiveLabels?.apply(style,scale)
+        if(lastLabelScale!=null || scale!=1f)adaptiveLabels?.apply(style,scale)
         lastLabelScale=scale
     }
 

@@ -97,6 +97,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
     val requestedStyleFile=styleFileOverride ?: resolveMapThemeStyleFile(state.world,mapNight,state.tilted,availableStyles)
     val currentState by rememberUpdatedState(state)
     val currentActive by rememberUpdatedState(active)
+    val currentLabelScale by rememberUpdatedState(labelScale)
     val currentPin by rememberUpdatedState(onPin)
     val currentNearbyPlaceClick by rememberUpdatedState(onNearbyPlaceClick)
     val currentError by rememberUpdatedState(onMapError)
@@ -381,6 +382,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             if(currentState.world!=requestedWorld || styleEpoch[0]!=requestedEpoch)return@setStyle
             val world=requestedWorld
             val art=world.mapArt()
+            val initialLabelScale=currentLabelScale
             adaptiveLabels=parsedLabels
             style.addImages(images)
             style.raiseBuildingExtrusionsAboveRoads()
@@ -424,7 +426,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             fun poiLayer(id:String, minZoom:Float, filter:org.maplibre.android.style.expressions.Expression, scale:Float)=
                 SymbolLayer(id,"openmaptiles").withSourceLayer("poi").apply{this.minZoom=minZoom}.withFilter(filter).withProperties(
                     iconImage(poiIcon),iconSize(poiIconSize(scale)),iconAllowOverlap(false),iconPadding(5f),
-                    textFont(arrayOf(world.mapFontName())),textField(poiLabel),textSize(mapLabelSize(POI_LABEL_SIZE_STOPS,labelScale)),textOptional(true),
+                    textFont(arrayOf(world.mapFontName())),textField(poiLabel),textSize(mapLabelSize(POI_LABEL_SIZE_STOPS,initialLabelScale)),textOptional(true),
                     textColor(if(art.lightLabels)"#EEEEDF" else "#282E26"),
                     textHaloColor(if(art.lightLabels)"#18201C" else "#E3DABF"),textHaloWidth(1.5f),textOffset(arrayOf(0f,2f)))
             // Show ranked landmarks sooner, then add detail without crowding streets.
@@ -457,7 +459,7 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             style.addSource(GeoJsonSource("nearby-results",FeatureCollection.fromFeatures(emptyArray<Feature>())))
             style.addLayer(SymbolLayer("nearby-place-marker","nearby-results").withProperties(
                 iconImage(get("poi_icon")),iconSize(nearbyIconSize()),iconAllowOverlap(false),iconIgnorePlacement(false),
-                textField(get("name")),textFont(arrayOf(world.mapFontName())),textSize(mapLabelSize(NEARBY_LABEL_SIZE_STOPS,labelScale)),textOptional(true),
+                textField(get("name")),textFont(arrayOf(world.mapFontName())),textSize(mapLabelSize(NEARBY_LABEL_SIZE_STOPS,initialLabelScale)),textOptional(true),
                 textOffset(arrayOf(0f,1.15f)),textColor(if(art.lightLabels)"#EEEEDF" else "#282E26"),
                 textHaloColor(if(art.lightLabels)"#18201C" else "#E3DABF"),textHaloWidth(1.5f),
             ))
@@ -465,8 +467,8 @@ internal fun WorldMap(state: NavState, onPin: (Place)->Unit, onMapError: (String
             style.addSource(GeoJsonSource("accuracy",FeatureCollection.fromFeatures(emptyArray<Feature>())))
             style.addLayer(FillLayer("position-accuracy","accuracy").withProperties(fillColor("#9CCBD8"),fillOpacity(.10f),fillOutlineColor("#9CCBD8")))
             style.addLayer(SymbolLayer("position-arrow","position").withProperties(iconImage("nav-arrow"),iconSize(playerIconSize(0.55f)),iconAnchor("center"),iconOffset(arrayOf(0f,0f)),iconAllowOverlap(true),iconIgnorePlacement(true),iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),iconRotate(renderedBearing[0])))
-            parsedLabels.apply(style,labelScale)
-            lastLabelScale=labelScale
+            if(initialLabelScale!=1f)parsedLabels.apply(style,initialLabelScale)
+            lastLabelScale=initialLabelScale
             loadedStyleFile=requestedFile;styleReady=requestedEpoch
         }
     }

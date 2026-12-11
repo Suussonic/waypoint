@@ -31,7 +31,8 @@ internal fun adaptiveMapLabelScale(enabled: Boolean, widthDp: Float, heightDp: F
 internal class AdaptiveMapLabels(styleJson: String) {
     private var roadAllowOverlap = false
     private var roadIgnorePlacement = false
-    val unsupportedLayerIds = mutableSetOf<String>()
+    private val _unsupportedLayerIds = mutableSetOf<String>()
+    val unsupportedLayerIds: Set<String> get() = _unsupportedLayerIds
     private val sizes = buildMap<String, Any> {
         val layers = JSONObject(styleJson).getJSONArray("layers")
         for (i in 0 until layers.length()) {
@@ -48,9 +49,9 @@ internal class AdaptiveMapLabels(styleJson: String) {
                 is Number -> put(layer.getString("id"), size.toFloat())
                 is JSONArray -> if (isSupportedMapLabelExpression(size))
                     put(layer.getString("id"), size.toString())
-                else unsupportedLayerIds += layer.getString("id")
+                else _unsupportedLayerIds += layer.getString("id")
                 null -> continue
-                else -> unsupportedLayerIds += layer.getString("id")
+                else -> _unsupportedLayerIds += layer.getString("id")
             }
         }
     }

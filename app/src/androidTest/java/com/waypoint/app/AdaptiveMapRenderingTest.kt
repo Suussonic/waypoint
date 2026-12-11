@@ -4,6 +4,7 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableStateOf
@@ -75,9 +76,6 @@ class AdaptiveMapRenderingTest {
             }
             assertNotEquals("Enabled size should change", before, enlarged)
             inst.runOnMainSync {
-                val roadLabels=map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!
-                assertEquals(true,roadLabels.textAllowOverlap.value)
-                assertEquals(true,roadLabels.textIgnorePlacement.value)
                 state.value = state.value.copy(adaptiveNameStrength = 100)
             }
             await("updated phone label strength") {
@@ -87,7 +85,12 @@ class AdaptiveMapRenderingTest {
                 }
                 changed
             }
-            inst.runOnMainSync { state.value = state.value.copy(adaptiveNameSize = false) }
+            inst.runOnMainSync {
+                val roadLabels=map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!
+                assertEquals(true,roadLabels.textAllowOverlap.value)
+                assertEquals(true,roadLabels.textIgnorePlacement.value)
+                state.value = state.value.copy(adaptiveNameSize = false)
+            }
             var restored: String? = null
             var poiRestored:String?=null
             var nearbyRestored:String?=null
@@ -118,9 +121,9 @@ class AdaptiveMapRenderingTest {
             try {
                 scenario.onActivity { activity ->
                     (activity.application as WaypointApplication).navigation.setVisible(false)
-                    val carView = WaypointCarLiveMap(activity, WaypointCarOverlay(activity))
+                    val carView = WaypointCarLiveMap(activity, WaypointCarOverlay(activity), surfaceDensity = 1f)
                     view = carView
-                    activity.setContentView(carView)
+                    activity.setContentView(carView, FrameLayout.LayoutParams(800, 480))
                     carView.start()
                     carView.update(NavState(world = World.NIGHT_CITY), camera, Rect(0, 0, 800, 480), false, true)
                     findMap(carView)!!.getMapAsync { map = it }
@@ -135,7 +138,7 @@ class AdaptiveMapRenderingTest {
                 assertNotNull("Projected road labels", before)
                 inst.runOnMainSync {
                     val width = map!!.style!!.getLayerAs<LineLayer>("car-route-line")!!.lineWidth.expression
-                    assertNotNull("Night City route width should vary with zoom", width)
+                    assertNotNull("Projected route width should vary with zoom", width)
                     assertTrue(width.toString().contains("zoom"))
                     view!!.update(NavState(world = World.NIGHT_CITY, adaptiveNameSize = true),
                         camera, Rect(0, 0, 800, 480), false, true)
@@ -148,14 +151,17 @@ class AdaptiveMapRenderingTest {
                     changed
                 }
                 inst.runOnMainSync {
-                    assertEquals(true, map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!.textAllowOverlap.value)
+                    val labels=map!!.style!!.getLayerAs<SymbolLayer>("waypoint-road-labels")!!
+                    assertEquals(true, labels.textAllowOverlap.value)
+                    assertEquals(true, labels.textIgnorePlacement.value)
                     view!!.update(NavState(world = World.NIGHT_CITY), camera, Rect(0, 0, 800, 480), false, true)
                 }
                 await("restored projected road labels") {
                     var restored=false
                     inst.runOnMainSync {
                         val labels=map?.style?.getLayerAs<SymbolLayer>("waypoint-road-labels")
-                        restored=labels!=null && labels.textSize.expression?.toString()==before && labels.textAllowOverlap.value==false
+                        restored=labels!=null && labels.textSize.expression?.toString()==before &&
+                            labels.textAllowOverlap.value==false && labels.textIgnorePlacement.value==false
                     }
                     restored
                 }
